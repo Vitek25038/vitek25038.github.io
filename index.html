@@ -3,12 +3,13 @@
 
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description"
         content="Портфолио Виктора — фронтенд-разработчик HTML/CSS/JS с проектами и калькулятором" />
     <title>Портфолио Виктора</title>
-    <link rel="icon" href="favicon.png" type="image/png" />
-    <link rel="stylesheet" href="style.css?v=1.2" />
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="icon" href="favicon.png?v=2" type="image/png" />
+    <link rel="stylesheet" href="style.css?v=2" />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&amp;display=swap" rel="stylesheet" />
     <style>
         canvas.matrix {
             position: fixed;
@@ -24,11 +25,8 @@
 </head>
 
 <body>
-    <canvas class="matrix"></canvas>
-    <video autoplay muted loop playsinline class="bg-video" aria-hidden="true" role="presentation">
-        <source src="media/background.mp4" type="video/mp4" />
-        Ваш браузер не поддерживает видео.
-    </video>
+    <canvas class="matrix" aria-hidden="true"></canvas>
+    <video muted loop playsinline preload="none" class="bg-video" aria-hidden="true"></video>
 
     <header>
         <h1>
@@ -73,14 +71,14 @@
         <section class="project">
             <h2>Arkanoid</h2>
             <p>Мини-игра с бонусами, уровнями и мультиболом. Реализована на HTML, CSS и JavaScript.</p>
-            <a href="arkanoid/" class="btn" target="_blank">🎮 Играть</a>
+            <a href="arkanoid/" class="btn" target="_blank" rel="noopener">🎮 Играть</a>
         </section>
 
         <!-- Проект: Лендинг Marshmallow -->
         <section class="project">
             <h2>Лендинг Marshmallow</h2>
             <p>Одностраничный лендинг для производителя фигурных маршмеллоу: вёрстка, анимации, адаптация под бренд.</p>
-            <a href="https://vitek25038.github.io/marshmallow-landing/" class="btn" target="_blank">Перейти на сайт</a>
+            <a href="https://vitek25038.github.io/marshmallow-landing/" class="btn" target="_blank" rel="noopener">Перейти на сайт</a>
         </section>
 
 
@@ -90,35 +88,43 @@
         <section class="project">
             <h2>Связаться со мной</h2>
             <p>
-                <a href="https://vk.com/ldrealtyai" target="_blank">VK</a> •
-                <a href="https://t.me/+79951683353" target="_blank">Telegram</a> •
-                <a href="https://wa.me/79251643353" target="_blank">WhatsApp</a> •
+                <a href="https://vk.com/ldrealtyai" target="_blank" rel="noopener">VK</a> •
+                <a href="https://t.me/+79951683353" target="_blank" rel="noopener">Telegram</a> •
+                <a href="https://wa.me/79251643353" target="_blank" rel="noopener">WhatsApp</a> •
                 <a href="mailto:tkach.25038@gmail.com">Email</a>
             </p>
         </section>
     </main>
 
     <footer>
-        <p>© 2025 Виктор | <a href="https://github.com/Vitek25038" target="_blank"
+        <p>© <span id="year">2026</span> Виктор | <a href="https://github.com/Vitek25038" target="_blank" rel="noopener"
                 title="А может вы тот самый HR? :)">GitHub</a></p>
         <p style="font-size: 0.9rem; opacity: 0.7;">Если вы дочитали до сюда — вы либо HR, либо мой будущий тимлид.
             Привет :)</p>
     </footer>
 
     <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+        const video = document.querySelector('.bg-video');
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        const small = matchMedia('(max-width: 700px), (pointer: coarse)');
         const canvas = document.querySelector('.matrix');
         const ctx = canvas.getContext('2d');
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-
         const katakana = "アカサタナハマヤラワンイキシチニヒミリウクスツヌフムユルエケセテネヘメレオコソトノホモヨロヲ";
         const latin = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         const nums = "0123456789";
         const alphabet = (katakana + latin + nums).split("");
 
         const fontSize = 16;
-        const columns = canvas.width / fontSize;
-        const drops = Array.from({ length: columns }).fill(1);
+        let timer;
+        let drops = [];
+
+        function resizeMatrix() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            drops = Array.from({ length: Math.ceil(canvas.width / fontSize) },
+                (_, i) => drops[i] ?? 1);
+        }
 
         function draw() {
             ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
@@ -140,12 +146,33 @@
             });
         }
 
-        setInterval(draw, 50);
+        function updateBackground() {
+            clearInterval(timer);
+            video.pause();
+            if (document.hidden) return;
+            const still = reduced.matches;
+            const light = small.matches || navigator.connection?.saveData;
+            canvas.hidden = still;
+            video.hidden = still || light;
+            if (video.hidden && video.hasAttribute('src')) {
+                video.removeAttribute('src');
+                video.load();
+            }
+            if (still) return;
+            if (!light) {
+                if (!video.hasAttribute('src')) video.src = 'media/background.mp4?v=2';
+                video.play().catch(() => { /* Остаётся фон с символами. */ });
+            }
+            resizeMatrix();
+            timer = setInterval(draw, light ? 100 : 50);
+        }
 
-        window.addEventListener("resize", () => {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        });
+        window.addEventListener('resize', resizeMatrix);
+        document.addEventListener('visibilitychange', updateBackground);
+        reduced.addEventListener('change', updateBackground);
+        small.addEventListener('change', updateBackground);
+        navigator.connection?.addEventListener('change', updateBackground);
+        updateBackground();
     </script>
 </body>
 
